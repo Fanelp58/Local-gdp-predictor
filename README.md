@@ -1,64 +1,62 @@
-# 📊 Prédiction du PIB Réel du Bénin avec un modèle VAR
+# Forecasting Benin’s Real GDP Using a VAR Model
 
-## 📝 Contexte
+## Background
 
-Ce projet vise à modéliser et prédire l'évolution du Produit Intérieur Brut (PIB) réel du Bénin à court terme (horizon de 5 ans).
+This project aims to model and forecast the short-term trajectory (over a 5-year horizon) of Benin’s real Gross Domestic Product (GDP).
 
-L'approche repose sur un modèle économétrique VAR (Vector AutoRegressive) appliqué aux taux de croissance de trois variables clés :
+The approach relies on a Vector AutoRegressive (VAR) econometric model applied to the growth rates of three key variables:
 
-* 📈 **PIB réel** (dollars constants de 2015)
-* 🏗️ **Investissement** (Formation Brute de Capital Fixe)
-* 🌍 **Balance commerciale**
+* **Real GDP** (in constant 2015 dollars)
+* **Investment** (Gross Fixed Capital Formation)
+* **Trade balance**
 
-L'utilisation du PIB réel permet de neutraliser les effets de l'inflation et de se concentrer sur la croissance économique tangible.
+Using real GDP makes it possible to neutralize the effects of inflation and focus on tangible economic growth. ## Objectives
 
-## 🎯 Objectifs
+* Build a robust model to predict real GDP growth
+* Highlight the role of investments and the external sector in Benin's economic dynamics
+* Provide an interactive application for visualization and exploration using Streamlit
 
-* Construire un modèle robuste pour prédire la croissance du PIB réel
-* Mettre en évidence le rôle des investissements et du secteur extérieur dans la dynamique économique du Bénin
-* Fournir une application interactive de visualisation et d'exploration via Streamlit
+## Project Architecture
 
-## 🏗️ Architecture du projet
+### 1. Model Training and Serialization (`train_and_serialize_model.py`)
 
-### 1. Entraînement et sérialisation du modèle (`train_and_serialize_model.py`)
+* Data loading and preparation (source: World Bank)
+* Transformation into growth rates to ensure stationarity
+* Estimation of a VAR (Vector Autoregression) model with optimal lag selection via the AIC criterion
+* Residual diagnostics:
+* Durbin-Watson (autocorrelation)
+* Shapiro-Wilk (normality)
+* White test (homoscedasticity)
+* Serialization of the model and diagnostics into a `growth_model_bundle.pkl` file
 
-* Chargement et préparation des données (source : Banque mondiale)
-* Transformation en taux de croissance pour assurer la stationnarité
-* Estimation d'un modèle VAR avec sélection optimale du lag via le critère AIC
-* Diagnostic des résidus :
-  * Durbin-Watson (autocorrélation)
-  * Shapiro-Wilk (normalité)
-  * Test de White (homoscédasticité)
-* Sérialisation du modèle et des diagnostics dans un fichier `growth_model_bundle.pkl`
+### 2. Streamlit Application (`agg_predictor_app.py`)
 
-### 2. Application Streamlit (`agg_predictor_app.py`)
+* **Home Page**: Project overview, theoretical foundations, and methodology
+* **Descriptive Analysis**:
+* Exploration of macroeconomic data (GDP, investment, trade balance)
+* Interactive visualizations
+* **Econometric Analysis**:
+* 5-year real GDP forecasts
+* 95% confidence interval
+​​ * Visualization of projections
+* Model diagnostics
 
-* **Page Accueil** : présentation du projet, fondements théoriques, méthodologie
-* **Analyse descriptive** :
-  * Exploration des données macroéconomiques (PIB, investissement, balance commerciale)
-  * Visualisations interactives
-* **Analyse économétrique** :
-  * Prédictions du PIB réel sur 5 ans
-  * Intervalle de confiance à 95%
-  * Visualisations des projections
-  * Diagnostic du modèle
+## Installation
 
-## ⚙️ Installation
-
-### Prérequis
+### Prerequisites
 
 * Python 3.9+
-* pip ou conda
+* pip or conda
 
-### Dépendances
+### Dependencies
 
-Installer les librairies nécessaires :
+Install the necessary libraries:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Le fichier `requirements.txt` doit inclure :
+The `requirements.txt` file should include:
 
 ```
 pandas
@@ -70,45 +68,45 @@ matplotlib
 streamlit
 ```
 
-## 🚀 Utilisation
+## Usage
 
-### 1. Entraîner le modèle
+### 1. Train the Model
 
-Exécuter le script d'entraînement pour générer le bundle :
+Run the training script to generate the bundle:
 
 ```bash
 python train_and_serialize_model.py
 ```
 
-Cela crée le fichier `growth_model_bundle.pkl`.
+This creates the file `growth_model_bundle.pkl`.
 
-### 2. Lancer l'application Streamlit
+### 2. Launch the Streamlit application
 
 ```bash
 streamlit run agg_predictor_app.py
 ```
 
-Accéder à l'application via `http://localhost:8501`
+Access the application at `http://localhost:8501`
 
-## 📂 Organisation du dépôt
+## Repository Structure
 
 ```
-│── donnees_benin.csv              # Données macroéconomiques brutes
-│── train_and_serialize_model.py   # Script d'entraînement VAR + diagnostics
-│── agg_predictor_app.py                         # Application Streamlit
-│── growth_model_bundle.pkl        # Bundle sérialisé (modèle + données + diagnostics)
-│── requirements.txt               # Dépendances Python
-│── README.md                      # Documentation du projet
+│── donnees_benin.csv              # Raw macroeconomic data
+│── train_and_serialize_model.py   # VAR model training script + diagnostics
+│── agg_predictor_app.py           # Streamlit application
+│── growth_model_bundle.pkl        # Serialized bundle (model + data + diagnostics)
+│── requirements.txt               # Python dependencies
+│── README.md                      # Project documentation
 ```
 
-## ⚠️ Limites du projet
+## Project Limitations
 
-* Les prévisions VAR sont fiables à court terme (2-3 ans)
-* Le modèle ne peut pas anticiper des chocs externes imprévus (crises, politiques économiques, pandémies)
-* La balance commerciale est exprimée en dollars courants puis transformée en croissance, ce qui peut introduire une volatilité supplémentaire
+* VAR forecasts are reliable in the short term (2–3 years)
+* The model cannot anticipate unforeseen external shocks (crises, economic policy shifts, pandemics)
+* The trade balance is expressed in current dollars and then converted into a growth rate, which may introduce additional volatility
 
-## 📖 Références
+## References
 
-* Banque mondiale – World Development Indicators : [Databank](https://databank.worldbank.org/source/world-development-indicators)
+* World Bank – World Development Indicators: [Databank](https://databank.worldbank.org/source/world-development-indicators)
 * Hamilton, J. D. (1994). *Time Series Analysis*. Princeton University Press
 * Lütkepohl, H. (2005). *New Introduction to Multiple Time Series Analysis*. Springer
