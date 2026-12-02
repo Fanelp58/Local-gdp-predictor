@@ -2,111 +2,76 @@
 
 ## Background
 
-This project aims to model and forecast the short-term trajectory (over a 5-year horizon) of Benin’s real Gross Domestic Product (GDP).
+This project models and forecasts the short-to-medium-term trajectory of Benin’s real Gross Domestic Product (GDP) using a Vector AutoRegressive (VAR) econometric model applied to the annual growth rates of three key macroeconomic variables (1993–2024):
 
-The approach relies on a Vector AutoRegressive (VAR) econometric model applied to the growth rates of three key variables:
+* **Real GDP** (constant 2015 USD)
+* **Investment** (Gross Fixed Capital Formation, constant 2015 USD)
+* **Trade balance** (current USD)
 
-* **Real GDP** (in constant 2015 dollars)
-* **Investment** (Gross Fixed Capital Formation)
-* **Trade balance**
+Using real GDP neutralizes inflation effects and focuses on tangible economic output growth.
 
-Using real GDP makes it possible to neutralize the effects of inflation and focus on tangible economic growth. ## Objectives
+## Architecture
 
-* Build a robust model to predict real GDP growth
-* Highlight the role of investments and the external sector in Benin's economic dynamics
-* Provide an interactive application for visualization and exploration using Streamlit
+### 1. Model Training & Serialization (`train_and_serialize_model.py`)
+* Loads World Bank data from `donnees_benin.csv`
+* Transforms series into annual growth rates to ensure stationarity
+* Estimates a VAR model with optimal lag selection via AIC (`k_ar = 1`)
+* Computes residual diagnostics: Durbin-Watson (autocorrelation), Shapiro-Wilk (normality), and White test (homoscedasticity)
+* Serializes the model, datasets, and diagnostics into `growth_model_bundle.pkl`
 
-## Project Architecture
+### 2. FastAPI Backend (`backend/`)
+* `backend/model_service.py`: Wraps `growth_model_bundle.pkl` to serve overview KPIs, historical data, dynamic multi-horizon forecasts (`1–10` years, `90% / 95% / 99%` confidence intervals), and step-by-step VAR shock simulations.
+* `backend/main.py`: Exposes REST endpoints (`/api/overview`, `/api/data`, `/api/forecast`, `/api/simulate`, `/api/diagnostics`) and serves the built React frontend when `frontend/dist` is present.
 
-### 1. Model Training and Serialization (`train_and_serialize_model.py`)
+### 3. React + Vite Frontend (`frontend/`)
+* Bilingual UI (**French** default / **English** toggle) with **Light / Dark** theme support
+* **Overview & Methodology**: Live KPIs and 5-step econometric modeling pipeline
+* **Descriptive Analysis**: Interactive Recharts time-series (Levels vs. Growth Rates) and searchable data table
+* **Forecast & Simulation**: Adjustable forecast horizon (1–10 years), confidence level selector, interactive What-If shock simulator (Investment & Trade Balance growth shocks), and residual diagnostics
 
-* Data loading and preparation (source: World Bank)
-* Transformation into growth rates to ensure stationarity
-* Estimation of a VAR (Vector Autoregression) model with optimal lag selection via the AIC criterion
-* Residual diagnostics:
-* Durbin-Watson (autocorrelation)
-* Shapiro-Wilk (normality)
-* White test (homoscedasticity)
-* Serialization of the model and diagnostics into a `growth_model_bundle.pkl` file
-
-### 2. Streamlit Application (`agg_predictor_app.py`)
-
-* **Home Page**: Project overview, theoretical foundations, and methodology
-* **Descriptive Analysis**:
-* Exploration of macroeconomic data (GDP, investment, trade balance)
-* Interactive visualizations
-* **Econometric Analysis**:
-* 5-year real GDP forecasts
-* 95% confidence interval
-​​ * Visualization of projections
-* Model diagnostics
-
-## Installation
+## Running Locally
 
 ### Prerequisites
+* Python 3.10+
+* Node.js 18+
 
-* Python 3.9+
-* pip or conda
-
-### Dependencies
-
-Install the necessary libraries:
-
+### 1. Backend Setup
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn backend.main:app --reload --port 8000
 ```
 
-The `requirements.txt` file should include:
-
-```
-pandas
-numpy
-statsmodels
-scipy
-joblib
-matplotlib
-streamlit
-```
-
-## Usage
-
-### 1. Train the Model
-
-Run the training script to generate the bundle:
-
+### 2. Frontend Setup
+In a separate terminal:
 ```bash
-python train_and_serialize_model.py
+cd frontend
+npm install
+npm run dev
 ```
+Open `http://localhost:5173` in your browser (Vite proxies `/api` requests to FastAPI on port `8000`).
 
-This creates the file `growth_model_bundle.pkl`.
-
-### 2. Launch the Streamlit application
-
+### Production Single-Server Mode
+Build the frontend once (`cd frontend && npm run build`) and run FastAPI alone:
 ```bash
-streamlit run agg_predictor_app.py
+.venv/bin/uvicorn backend.main:app --port 8000
 ```
-
-Access the application at `http://localhost:8501`
+Then open `http://localhost:8000`.
 
 ## Repository Structure
 
 ```
-│── donnees_benin.csv              # Raw macroeconomic data
-│── train_and_serialize_model.py   # VAR model training script + diagnostics
-│── agg_predictor_app.py           # Streamlit application
-│── growth_model_bundle.pkl        # Serialized bundle (model + data + diagnostics)
-│── requirements.txt               # Python dependencies
-│── README.md                      # Project documentation
+├── donnees_benin.csv              # Raw macroeconomic data (1993–2024)
+├── train_and_serialize_model.py   # VAR model training + diagnostics script
+├── growth_model_bundle.pkl        # Serialized model, data & diagnostics
+├── backend/
+│   ├── main.py                    # FastAPI application & SPA static serving
+│   └── model_service.py           # VAR forecasting & shock simulation logic
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/                       # React components, i18n, Recharts UI
+├── requirements.txt               # Python backend dependencies
+└── README.md
 ```
-
-## Project Limitations
-
-* VAR forecasts are reliable in the short term (2–3 years)
-* The model cannot anticipate unforeseen external shocks (crises, economic policy shifts, pandemics)
-* The trade balance is expressed in current dollars and then converted into a growth rate, which may introduce additional volatility
-
-## References
-
-* World Bank – World Development Indicators: [Databank](https://databank.worldbank.org/source/world-development-indicators)
-* Hamilton, J. D. (1994). *Time Series Analysis*. Princeton University Press
-* Lütkepohl, H. (2005). *New Introduction to Multiple Time Series Analysis*. Springer
